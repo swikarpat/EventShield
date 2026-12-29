@@ -1,0 +1,40 @@
+services:
+  eventshield:
+    build: .
+    container_name: eventshield
+    env_file:
+      - .env.example
+    environment:
+      EVENTSHIELD_PUBLISHER: kafka
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+    ports:
+      - "8081:8081"
+    networks:
+      - social-ai-net
+    restart: unless-stopped
+
+  # Optional shared broker for local end-to-end testing:
+  # docker compose --profile broker up -d
+  redpanda:
+    image: redpandadata/redpanda:v24.2.10
+    container_name: redpanda
+    profiles: ["broker"]
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp=1
+      - --memory=512M
+      - --reserve-memory=0M
+      - --node-id=0
+      - --check=false
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092
+    ports:
+      - "19092:19092"
+    networks:
+      - social-ai-net
+
+networks:
+  social-ai-net:
+    external: true
